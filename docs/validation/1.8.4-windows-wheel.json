@@ -1,0 +1,45 @@
+{
+  "version": "1.8.4",
+  "validation_date": "2026-12-08",
+  "platform": "win32",
+  "endstone_version": "0.11.16",
+  "bds_version": "1.26.65.1",
+  "minecraft_version": "26.65",
+  "wheel_sha256": "4ba0dbfd950d4929a4d069a1ba2352872957b6b74b27cad5eaa31620029b095a",
+  "plugin_source_sha256": "86dd558a0517a0635f99e9d01b0a58976520f97a970f451eb7d311154c45f641",
+  "server_exit": 0,
+  "live_cases": 75,
+  "passed_cases": 75,
+  "checks_per_case": ["placement", "unchanged_skipping", "undo", "redo"],
+  "mixed_paste": {
+    "processed": 4,
+    "placed": 1,
+    "failed": 1,
+    "missing": 2,
+    "passed": true
+  },
+  "scheduled_catalog_export_matches_direct_registry_read": true,
+  "live_registry_counts": {
+    "blocks": 1480,
+    "items": 2080,
+    "enchantments": 42,
+    "effects": 37,
+    "potions": 47
+  },
+  "registry_errors": {},
+  "vanilla_catalog_source": {
+    "bds_version": "1.26.70.3",
+    "script_api": "2.10.0",
+    "archive_sha256": "f6ab4f35d22a74bfe2cb578fe071d58a99ff37bda49baff455319dfd6a9cc82c",
+    "runtime_registry_errors": [],
+    "server_exit": 0
+  },
+  "automated_tests": {
+    "passed": 241,
+    "skipped": 6,
+    "skip_reason": "No disposable MySQL/MariaDB test database configured"
+  },
+  "production_modified": false,
+  "linux_tested": false,
+  "native_blockdata_bridge_tested": false
+}

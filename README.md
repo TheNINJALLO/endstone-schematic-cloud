@@ -1,6 +1,22 @@
-[Download compatibility release v1.8.3](https://github.com/TheNINJALLO/endstone-schematic-cloud/releases/tag/v1.8.3).
+[Download releases](https://github.com/TheNINJALLO/endstone-schematic-cloud/releases).
 
-> Compatibility update **1.8.3** targets **Endstone 0.11.16 / BDS 1.26.65.1**, protocol **2225**, Python **3.11+**. API level remains **0.11**. Keep configuration and player data when replacing the wheel. Earlier acceptance records below describe their original builds; current qualification is tracked in the workspace upgrade report.
+> **1.8.4** targets **Endstone 0.11.16 / BDS 1.26.65.1**, protocol **2225**, Python **3.11+**. It bundles an identifier reference extracted from vanilla **BDS 1.26.70.3**. The running destination registry determines which blocks can actually be placed. API level remains **0.11**. Keep configuration and player data when replacing the wheel.
+
+### Identifier catalog and resilient placement (1.8.4)
+
+Individual block read, placement, verification, or strict metadata failures now skip that record and continue the paste. Failures remain visible in completion counts, console messages, and `paste_reports/*.json` under the plugin data folder. Diagnostic samples are capped at 20 per operation. Available undo retains observed changes, including native writes that changed a block before throwing. Missing destination dimensions or lost chunk residency still stop an operation because its remaining world writes cannot be verified safely.
+
+```toml
+[placement]
+block_error_policy = "skip"
+missing_block_policy = "skip"
+```
+
+New settings merge into existing configurations. Use `block_error_policy = "abort"` to restore stopping after `performance.max_paste_failures` is exceeded; zero means the first failure. An explicit `missing_block_policy = "abort"` always stops on a missing type. Keep `verify_paste_writes = true`; strict metadata restoration counts an incomplete restoration as a failed record rather than accepting it as successful.
+
+Placement adds omitted `minecraft:` prefixes and tries explicit vanilla renames from the catalog, preserving custom namespaces and trying full states before default-state fallback. Saved palettes and database payloads remain unchanged.
+
+The separate [identifier catalog](src/endstone_ninjos_schematics/data/identifiers.json) contains blocks and default states, item IDs/tags/components, tools and weapons, all exposed potion effects and delivery combinations, effects, enchantments, entities, biomes, and allowed block-state values. It also indexes namespaced identifiers in shipped JSON files. On startup, the plugin exports `identifiers.json` in its data folder with a `destination_server` section containing live Endstone registries, including installed custom block/item types. Runtime IDs are not reused across server versions. [Sources, scope, and regeneration instructions](docs/identifier-catalog.md).
 
 <!-- endstone-professional-header:start -->
 <p align="center">
@@ -72,9 +88,9 @@ flowchart LR
 |---|---|
 | Endstone API | `0.11` |
 | Minecraft Bedrock / BDS | `26.x` |
-| Python | `3.10+` |
+| Python | `3.11+` |
 | Database | MySQL `8.0+` or MariaDB `10.5+` |
-| Plugin release | `v1.8.2` |
+| Plugin release | `v1.8.4` |
 | Block metadata | Optional matching [`endstone-blockdata`](https://github.com/TheNINJALLO/endstone-blockdata-api) release |
 
 ### 1. Download and install
@@ -82,7 +98,7 @@ flowchart LR
 Download the latest wheel from [GitHub Releases](https://github.com/TheNINJALLO/endstone-schematic-cloud/releases/latest), or use the GitHub CLI:
 
 ```bash
-gh release download v1.8.2 \
+gh release download v1.8.4 \
   --repo TheNINJALLO/endstone-schematic-cloud \
   --pattern "*.whl"
 ```
@@ -158,7 +174,7 @@ Restart Endstone and run:
 The startup log for this release contains:
 
 ```text
-Enabled v1.8.2 build=fluid-paste-verification-20261003
+Enabled v1.8.4 build=identifier-resilient-paste-20261208
 ```
 
 If BlockData is installed, startup also reports its API version and active adapter. `/schem status` shows `BlockData retention: Ready`.
@@ -282,7 +298,7 @@ When the live `endstone:blockdata:v2` service is available, a cloud save capture
 4. Restore occupied items and explicitly clear every empty container slot.
 5. Capture the result for redo history.
 
-Typed NBT byte, short, long, and float values are preserved. Metadata coordinates rotate with their blocks. `strict_restore = true` stops on the first metadata failure and retains a partial undo instead of reporting a silently incomplete paste.
+Typed NBT byte, short, long, and float values are preserved. Metadata coordinates rotate with their blocks. `strict_restore = true` counts an incomplete metadata restoration as a failed record and retains available undo. `placement.block_error_policy` selects continuing or stopping after that failure.
 
 The integration is optional for ordinary blocks. If it is unavailable, block types and states still save and paste normally. A schematic that actually contains retained metadata requires BlockData on the destination while strict restoration is enabled.
 
@@ -435,7 +451,7 @@ v1.8.2 fixes false `write verification failed` errors when flowing lava or water
 
 v1.8.1 fixed false verification errors caused by older or partial block palettes. Endstone can resolve a saved block name to its current name (for example, `minecraft:grass` to `minecraft:grass_block`) and add default states. The plugin compares the actual world block with that resolved block data, preserving strict orientation/state checks for the resolved target. It caches that target per palette entry and uses it for unchanged-block checks and retries.
 
-Keep `verify_paste_writes = true` and `max_paste_failures = 0`. Genuinely missing writes or incorrect states still stop the paste; disabling verification can hide incomplete builds. Errors are split into shorter chat messages, and the server console retains the full expected/actual state comparison. If a paste already stopped, use `/schem undo` when partial history was saved, upgrade while the server is stopped, then retry the schematic.
+Keep `verify_paste_writes = true`. Missing writes or incorrect states are counted as failures and skipped by default. Use `placement.block_error_policy = "abort"` with `max_paste_failures = 0` to stop on the first failure. Console diagnostics and bounded JSON reports retain expected/actual state comparisons. If a paste already stopped, use `/schem undo` when partial history was saved, upgrade while the server is stopped, then retry the schematic.
 
 An isolated Endstone 0.11.11 / BDS 1.26.51.1 test reproduced eight false failures in ten representative block cases before this fix. See [validation](docs/validation-1.8.1.md) for the final wheel checks and limits. The exact block in a truncated player report still requires its full server-console error.
 
@@ -542,7 +558,7 @@ Install the same behavior pack used by the source server, or select an intention
 - Fully restart instead of using `/reload`.
 - Check the startup warning and `/schem status` for the rejected bridge version, missing service, or unsupported adapter capability.
 - Detection retries automatically when saves and pastes are idle. A service that remains missing requires checking the native `blockdata_api` startup log; retries cannot repair a missing or incompatible binary.
-- Keep `strict_restore = true` when incomplete container or actor restoration is unacceptable.
+- Keep `strict_restore = true` to count incomplete container or actor restoration as a failed record. Set `placement.block_error_policy = "abort"` when it must also stop the operation.
 
 ## Upgrading
 

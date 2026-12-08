@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.4 - 2026-12-08
+
+- Added a versioned identifier catalog extracted from official vanilla BDS 1.26.70.3, plus automatic live Endstone block/item/enchantment and effect/potion API-name export on each server.
+- Resolve omitted vanilla namespaces and explicit vanilla renames before state fallback. Custom namespaces and saved palettes remain intact.
+- Continue past individual block read/write, verification, and strict metadata failures by default. Explicit abort policies remain available; chunk/dimension failures retain existing safeguards.
+- Save bounded failure reports and preserve observed partial mutations in undo history.
+- Added mixed-error and namespace regressions, packaged-catalog checks, and real-server mixed paste/catalog validation alongside placement, unchanged, undo, redo, and all liquid-depth probes.
+
 ## 1.8.2 - 2026-10-03
 
 - Fixed false paste verification failures when flowing lava or water reads back under its still-liquid name with identical states.

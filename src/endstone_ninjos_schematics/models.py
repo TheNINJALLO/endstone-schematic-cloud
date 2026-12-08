@@ -291,6 +291,7 @@ class PasteJob:
     palette_data: dict[int, Any] = field(default_factory=dict)
     palette_targets: dict[int, tuple[str, dict[str, Any]]] = field(default_factory=dict)
     missing_type_counts: dict[str, int] = field(default_factory=dict)
+    failure_samples: list[dict[str, Any]] = field(default_factory=list)
     started_tick: int = 0
     last_progress_tick: int = 0
     ticket_chunk: tuple[int, int] | None = None

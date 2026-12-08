@@ -1,4 +1,16 @@
-# Release Notes: v1.8.2
+# Release Notes: v1.8.4
+
+Individual block read, write, verification, or strict metadata failures now skip that record and continue. Completion messages retain honest failure counts; console and `paste_reports/*.json` record identifiers, coordinates, and reasons, with up to 20 samples per operation. Available undo includes observed changes made before a native setter threw.
+
+Placement fills omitted vanilla namespaces and tries explicit vanilla renames before default-state fallback. Saved palettes and database payloads stay intact. The wheel bundles a separate catalog extracted from official vanilla BDS 1.26.70.3: 1,507 blocks, 1,651 items, 147 potion combinations, tool/weapon grouping, all exposed states, effects, enchantments, entities, biomes, and namespaced references in shipped JSON. Startup exports the actual destination Endstone block/item/enchantment registries and its potion/effect API identifiers alongside that reference. Native catalog reads are spread across ticks; file serialization runs on a worker.
+
+Keep Endstone 0.11.16 / BDS 1.26.65.1 for this plugin's qualified runtime. The newer vanilla catalog is a reference and does not make that newer BDS version compatible with Endstone 0.11.16. Install the matching custom behavior packs when their blocks are needed.
+
+`placement.block_error_policy = "skip"` merges automatically into existing configurations. `"abort"` restores stopping after `performance.max_paste_failures` is exceeded. An explicit `missing_block_policy = "abort"` still stops missing types. Keep verification enabled. Chunk residency and unavailable dimensions retain their existing operation-level checks.
+
+See [catalog scope and regeneration](docs/identifier-catalog.md), [installation](INSTALL.md), and [validation](docs/validation-1.8.4.md). This release does not change the save format or database schema.
+
+## Historical v1.8.2 notes
 
 Fixes a reproduced false paste failure where `minecraft:flowing_lava {'liquid_depth': 0}` reads back as `minecraft:lava {'liquid_depth': 0}`. The same issue affects flowing water and other liquid depths. Registry resolution alone did not fix this because `create_block_data` preserves the flowing name while the placed world block uses the still name.
 

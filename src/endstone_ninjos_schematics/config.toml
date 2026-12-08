@@ -95,9 +95,9 @@ legacy_tickingarea_preload = true
 legacy_tickingarea_prefix = "njs_schem"
 # Bedrock allows at most 10 ticking areas per world; leave room for administrator areas.
 legacy_tickingarea_max_active = 8
-# Read blocks back after placement and stop instead of silently accepting missing blocks.
+# Read blocks back after placement; failed verification is reported and skipped.
 verify_paste_writes = true
-# Zero means the first unverifiable/failed block stops the paste and preserves partial undo.
+# Used only with placement.block_error_policy = "abort". Zero stops on the first failure.
 max_paste_failures = 0
 progress_message_interval_ticks = 40
 
@@ -121,6 +121,9 @@ include_air_default = true
 allow_overwrite_default = false
 
 [placement]
+# Skip failed block reads/writes, verification, or metadata restores and continue.
+# Use "abort" to stop after performance.max_paste_failures is exceeded.
+block_error_policy = "skip"
 # A schematic can reference a custom block whose behavior pack is not installed
 # on the destination server. Options: skip, air, fallback, abort.
 missing_block_policy = "skip"
@@ -154,8 +157,8 @@ max_total_blocks_per_player = 2000000
 # Failed detection retries after startup and every 100 ticks while saves and
 # pastes are idle. This uses the installed provider and does not download updates.
 enabled = true
-# Stop a paste if retained data cannot be restored instead of silently placing
-# only the base block. Disable this only when best-effort metadata is preferred.
+# Count the block as failed if retained metadata cannot be restored. The placement
+# block_error_policy controls continuing or stopping; partial changes retain undo.
 strict_restore = true
 # Fail cleanly before unusually large metadata can consume unbounded memory.
 # Base block records still use the separate spill-to-disk streaming controls.

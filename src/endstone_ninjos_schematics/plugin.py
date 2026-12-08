@@ -44,6 +44,7 @@ from .chunk_loading import (
 )
 from .compat import dimension_identifier as get_dimension_identifier, resolve_dimension
 from .config_merge import merge_missing
+from .identifiers import block_candidates, bundled_catalog, iter_live_catalog, write_json_atomic
 from .database import (
     DatabaseSettings,
     MySQLSchematicStore,
@@ -73,8 +74,8 @@ from .sponge_schem import (
     encode_sponge_v3,
 )
 
-PLUGIN_VERSION = "1.8.3"
-BUILD_ID = "fluid-paste-verification-20261003"
+PLUGIN_VERSION = "1.8.4"
+BUILD_ID = "identifier-resilient-paste-20261208"
 _ACTIVE_PLUGIN_INSTANCE: Any | None = None
 AIR_TYPES = {"minecraft:air", "minecraft:cave_air", "minecraft:void_air"}
 _LIQUID_TYPE_ALIASES = {
@@ -282,6 +283,10 @@ class NinjOSSchematicsPlugin(Plugin):
             self.logger.info(f"Removed {removed_orphans:,} orphaned streaming workspace file(s).")
 
         placement = self.config.get("placement", {})
+        self._block_error_policy = str(placement.get("block_error_policy", "skip")).strip().lower()
+        if self._block_error_policy not in {"skip", "abort"}:
+            self.logger.warning("Unknown placement.block_error_policy; using skip.")
+            self._block_error_policy = "skip"
         self._missing_block_policy = str(
             placement.get("missing_block_policy", "skip")
         ).strip().lower()
@@ -379,6 +384,7 @@ class NinjOSSchematicsPlugin(Plugin):
                 delay=40,
             )
         self.server.scheduler.run_task(self, self._tick, delay=1, period=1)
+        self.server.scheduler.run_task(self, self._export_identifier_catalog, delay=40)
 
         if self.store is not None:
             self._submit_worker(
@@ -1174,24 +1180,84 @@ class NinjOSSchematicsPlugin(Plugin):
             return cached, None
         if palette_index in job.palette_data:
             return cached or "exact", job.palette_data[palette_index]
-        if cached == "type_only":
-            data = self._create_type_only_block_data(block_type)
-            job.palette_data[palette_index] = data
-            return cached, data
-        try:
-            data = self.server.create_block_data(block_type, states)
-        except Exception:
+        candidates = block_candidates(block_type)
+        for candidate in (() if cached == "type_only" else candidates):
             try:
-                data = self._create_type_only_block_data(block_type)
+                data = self.server.create_block_data(candidate, states)
             except Exception:
-                job.palette_modes[palette_index] = "missing"
-                return "missing", None
+                continue
+            job.palette_modes[palette_index] = "exact"
+            job.palette_data[palette_index] = data
+            return "exact", data
+        for candidate in candidates:
+            try:
+                data = self._create_type_only_block_data(candidate)
+            except Exception:
+                continue
             job.palette_modes[palette_index] = "type_only"
             job.palette_data[palette_index] = data
             return "type_only", data
-        job.palette_modes[palette_index] = "exact"
-        job.palette_data[palette_index] = data
-        return "exact", data
+        job.palette_modes[palette_index] = "missing"
+        return "missing", None
+
+    def _export_identifier_catalog(self) -> None:
+        iterator = iter_live_catalog(self.server)
+        destination = Path(self.data_folder) / "identifiers.json"
+
+        def step() -> None:
+            try:
+                deadline = monotonic() + 0.005
+                for _ in range(64):
+                    next(iterator)
+                    if monotonic() >= deadline:
+                        break
+            except StopIteration as completed:
+                task.cancel()
+                live = completed.value
+                if live["errors"]:
+                    self.logger.warning(f"Identifier catalog has incomplete entries: {live['errors']}")
+
+                def write() -> None:
+                    catalog = dict(bundled_catalog())
+                    catalog["destination_server"] = live
+                    write_json_atomic(destination, catalog)
+
+                self._submit_worker(
+                    write,
+                    lambda _result: self.logger.info(f"Identifier catalog exported to {destination}"),
+                    lambda error: self.logger.warning(f"Identifier catalog export failed: {error}"),
+                )
+            except Exception as exc:
+                task.cancel()
+                self.logger.warning(f"Identifier catalog export failed: {exc}")
+
+        # Native reads stay on the main thread, spread across bounded ticks.
+        task = self.server.scheduler.run_task(self, step, delay=1, period=1)
+
+    def _report_paste_result(self, job: PasteJob) -> None:
+        """Keep bounded diagnostics, without turning report I/O into a paste failure."""
+        if not job.failed and not job.missing_blocks:
+            return
+        for sample in job.failure_samples:
+            self.logger.warning(f"{job.operation.title()} '{job.name}': {sample['reason']}")
+        folder = getattr(self, "data_folder", None)
+        if folder is None:
+            return
+        report = {
+            "operation": job.operation, "schematic": job.name,
+            "dimension": job.dimension_id, "processed": job.cursor,
+            "planned": job.plan.block_count, "placed": job.placed,
+            "skipped": job.skipped, "failed": job.failed,
+            "missing_identifiers": job.missing_type_counts,
+            "failure_samples": job.failure_samples,
+            "sample_limit": 20,
+        }
+        try:
+            path = Path(folder) / "paste_reports" / f"{uuid.uuid4().hex}.json"
+            write_json_atomic(path, report)
+            self.logger.warning(f"Paste diagnostics: {path}")
+        except Exception as exc:
+            self.logger.warning(f"Could not write paste diagnostics: {exc}")
 
     def _record_missing_block(self, job: PasteJob, block_type: str) -> None:
         job.missing_blocks += 1
@@ -1215,7 +1281,7 @@ class NinjOSSchematicsPlugin(Plugin):
         else:
             action = "substituted"
         return (
-            f" {job.missing_blocks:,} unavailable custom-block record(s) were {action} "
+            f" {job.missing_blocks:,} unavailable block record(s) were {action} "
             f"under policy '{self._missing_block_policy}': {names}."
         )
 
@@ -1261,6 +1327,7 @@ class NinjOSSchematicsPlugin(Plugin):
         end = min(job.plan.block_count, job.cursor + count)
         processed = 0
         max_failures = getattr(self, "_max_paste_failures", 0)
+        abort_on_error = getattr(self, "_block_error_policy", "skip") == "abort"
         verify_writes = getattr(self, "_verify_paste_writes", True)
         integration = getattr(self, "_blockdata", None)
         strict_blockdata = getattr(self, "_blockdata_strict_restore", True)
@@ -1277,23 +1344,22 @@ class NinjOSSchematicsPlugin(Plugin):
                 break
             dx, dy, dz, palette_index = record_at(job.plan.records, record_index)
             failure_reason = ""
+            force_abort = False
             if palette_index >= len(job.plan.palette):
                 failure_reason = f"record {record_index:,} references palette index {palette_index}"
                 job.failed += 1
                 job.cursor += 1
                 processed += 1
-                if job.failed > max_failures:
+                if len(job.failure_samples) < 20:
+                    job.failure_samples.append({"record": record_index, "reason": failure_reason})
+                if abort_on_error and job.failed > max_failures:
                     raise RuntimeError(
                         f"paste verification stopped after {job.failed:,} failure(s): {failure_reason}"
                     )
                 continue
 
-            target = dimension.get_block_at(
-                job.anchor.x + dx, job.anchor.y + dy, job.anchor.z + dz
-            )
             entry = job.plan.palette[palette_index]
-            requested_type = str(entry["type"])
-            requested_states = dict(entry.get("states", {}))
+            requested_type = str(entry.get("type", ""))
             current_type = ""
             current_states: dict[str, Any] = {}
             after_type = ""
@@ -1308,8 +1374,13 @@ class NinjOSSchematicsPlugin(Plugin):
             before_entity: dict[str, Any] | None = None
             after_entity: dict[str, Any] | None = None
             changed = False
+            target = None
+            history_captured = False
+            attempted_write = False
 
             try:
+                requested_states = dict(entry.get("states", {}))
+                target = dimension.get_block_at(*world_position)
                 current = target.data
                 current_type = self.block_data_identifier(current)
                 current_states = dict(current.block_states)
@@ -1325,6 +1396,7 @@ class NinjOSSchematicsPlugin(Plugin):
                 if mode == "missing":
                     self._record_missing_block(job, requested_type)
                     if self._missing_block_policy == "abort":
+                        force_abort = True
                         raise RuntimeError(
                             f"block type {requested_type} is unavailable in the target server registry"
                         )
@@ -1392,6 +1464,7 @@ class NinjOSSchematicsPlugin(Plugin):
                     continue
 
                 job.write_attempts += 1
+                attempted_write = True
                 try:
                     target.set_data(block_data, apply_physics=self._apply_physics)
                 except Exception:
@@ -1473,7 +1546,6 @@ class NinjOSSchematicsPlugin(Plugin):
                     )
                     job.failed += 1
                 else:
-                    job.placed += 1
                     if blockdata_error:
                         self.logger.warning(
                             f"{job.operation.title()} '{job.name}' placed the base block at "
@@ -1493,6 +1565,9 @@ class NinjOSSchematicsPlugin(Plugin):
                         before_entity,
                         after_entity,
                     )
+                    history_captured = True
+                if not failure_reason:
+                    job.placed += 1
             except Exception as exc:
                 if not failure_reason:
                     failure_reason = (
@@ -1500,10 +1575,31 @@ class NinjOSSchematicsPlugin(Plugin):
                         f"{job.anchor.x + dx}, {job.anchor.y + dy}, {job.anchor.z + dz}: {exc}"
                     )
                     job.failed += 1
+                # Native setters can modify a block before throwing. Retain the
+                # observed change for undo even when this record cannot finish.
+                if job.capture_history and attempted_write and not history_captured and target is not None:
+                    try:
+                        after = target.data
+                        after_type = self.block_data_identifier(after)
+                        after_states = dict(after.block_states)
+                        if integration is not None:
+                            after_entity = integration.capture(job.dimension_id, world_position)
+                        if (current_type, current_states, before_entity) != (after_type, after_states, after_entity):
+                            self._capture_history_change(
+                                job, dx, dy, dz, current_type, current_states,
+                                after_type, after_states, before_entity, after_entity,
+                            )
+                    except Exception as history_error:
+                        self._disable_history_capture(job, f"failed-block history capture failed: {history_error}")
 
             job.cursor += 1
             processed += 1
-            if job.failed > max_failures:
+            if failure_reason and len(job.failure_samples) < 20:
+                job.failure_samples.append({
+                    "identifier": requested_type, "position": list(world_position),
+                    "reason": failure_reason[:2000],
+                })
+            if force_abort or (abort_on_error and job.failed > max_failures):
                 raise RuntimeError(
                     f"paste verification stopped after {job.failed:,} failure(s): {failure_reason}"
                 )
@@ -1699,6 +1795,7 @@ class NinjOSSchematicsPlugin(Plugin):
             return
         self.paste_jobs.pop(job.player_uuid, None)
         self._release_job_chunk(job, release_slot=True)
+        self._report_paste_result(job)
         player = self.server.get_player(job.player_uuid)
 
         if job.operation == "paste":
@@ -1720,8 +1817,8 @@ class NinjOSSchematicsPlugin(Plugin):
                 elif job.history_disabled_reason:
                     history_note = f" Undo was not captured because {job.history_disabled_reason}."
                 player.send_message(
-                    f"§aPaste complete: {job.placed:,} blocks placed, {job.skipped:,} unchanged or unavailable skipped, "
-                    f"{job.state_fallbacks:,} state fallbacks, {job.failed:,} failures."
+                    f"{'§e' if job.failed else '§a'}Paste complete: {job.placed:,} blocks placed, {job.skipped:,} unchanged or unavailable skipped, "
+                    f"{job.state_fallbacks:,} state fallbacks, {job.failed:,} failed records skipped."
                     f"{blockdata_note}{missing_note}{history_note}"
                 )
             self._cleanup_plan(job.plan)
@@ -1758,6 +1855,7 @@ class NinjOSSchematicsPlugin(Plugin):
             )
 
     def _fail_paste_job(self, job: PasteJob, reason: str) -> None:
+        self._report_paste_result(job)
         self.paste_jobs.pop(job.player_uuid, None)
         self._release_job_chunk(job, release_slot=True)
         partial = None

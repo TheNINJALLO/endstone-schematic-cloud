@@ -116,6 +116,7 @@ def main():
     checks = report["checks"]
     expected_count = report.get("expected_case_count", 0)
     passed = expected_count > 0 and len(checks) == expected_count and all(all(c.get(k) is True for k in ("passed", "unchanged_skipped", "undo_passed", "redo_passed")) for c in checks)
+    passed = passed and report.get("mixed_paste", {}).get("passed") is True and not report.get("catalog", {}).get("errors", {})
     print(f"Live paste/unchanged/undo/redo: {'PASS' if passed else 'FAIL'}; {result}")
     if not passed or process.returncode != 0:
         raise SystemExit(1)

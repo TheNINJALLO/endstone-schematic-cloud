@@ -112,6 +112,7 @@ def _plugin(policy):
     plugin._apply_physics = False
     plugin._verify_paste_writes = True
     plugin._max_paste_failures = 0
+    plugin._block_error_policy = "abort"
     plugin._missing_block_policy = policy
     plugin._missing_block_fallback = "minecraft:stone"
     plugin._missing_block_report_limit = 20

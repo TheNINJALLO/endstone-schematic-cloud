@@ -34,6 +34,8 @@ jobs:
       - name: Build release artifacts
         run: |
           python -m build --wheel
+          python scripts/build_artifacts.py
+          python scripts/build_release.py
       - name: Verify built entry points with the real SDK
         run: python "$GITHUB_WORKSPACE/.github/scripts/verify_release.py"
       - uses: actions/upload-artifact@v4
@@ -42,7 +44,10 @@ jobs:
           path: |
             dist/*.whl
             dist/*.zip
-            dist/*artifacts.json
+            dist/*.json
+            dist/*.mcpack
+            dist/*.mcaddon
+            dist/SHA256SUMS*.txt
           if-no-files-found: error
       - name: Publish the verified compatibility release
         if: github.ref == 'refs/heads/main'
@@ -58,5 +63,5 @@ jobs:
           fi
           notes="$GITHUB_WORKSPACE/.github/release-notes/$tag.md"
           gh release create "$tag" --draft --target "$GITHUB_SHA" --title "$tag" --notes-file "$notes"
-          find dist -maxdepth 1 -type f \( -name '*.whl' -o -name '*.zip' -o -name '*artifacts.json' \) -print0 | xargs -0 gh release upload "$tag"
+          find dist -maxdepth 1 -type f \( -name '*.whl' -o -name '*.zip' -o -name '*.json' -o -name '*.mcpack' -o -name '*.mcaddon' -o -name 'SHA256SUMS*.txt' \) -print0 | xargs -0 gh release upload "$tag"
           gh release edit "$tag" --draft=false --latest

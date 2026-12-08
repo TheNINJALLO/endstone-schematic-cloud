@@ -411,6 +411,7 @@ def test_save_scan_captures_relative_blockdata_and_rolls_it_back_with_chunk():
 def test_strict_blockdata_stops_before_mutating_when_api_is_missing():
     module = _load_plugin_module()
     plugin = object.__new__(module.NinjOSSchematicsPlugin)
+    plugin._block_error_policy = "abort"
     plugin._blockdata = None
     plugin._blockdata_error = "matching bridge is not installed"
     plugin._blockdata_strict_restore = True
@@ -504,6 +505,7 @@ def test_player_quit_keeps_active_paste_but_releases_interactive_state():
 def test_paste_readback_stops_silent_failed_write():
     module = _load_plugin_module()
     plugin = object.__new__(module.NinjOSSchematicsPlugin)
+    plugin._block_error_policy = "abort"
     plugin._history_max_blocks_per_operation = 100
     plugin._skip_unchanged = True
     plugin._apply_physics = False

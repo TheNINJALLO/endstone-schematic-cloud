@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-VERSION = "1.8.3"
+VERSION = "1.8.4"
 PROJECT = f"NinjOS-Schematic-Cloud-{VERSION}"
 
 CORE_ARTIFACTS = [
@@ -17,6 +17,7 @@ CORE_ARTIFACTS = [
     DIST / "NinjOS_Schematic_Tools.mcaddon",
     DIST / "NinjOS_Schematics_BP.mcpack",
     DIST / "NinjOS_Schematics_RP.mcpack",
+    DIST / "bedrock-identifiers.json",
 ]
 
 SOURCE_ROOTS = [
@@ -61,6 +62,7 @@ def add_tree(archive: zipfile.ZipFile, source: Path, prefix: Path) -> None:
 
 def main() -> None:
     DIST.mkdir(exist_ok=True)
+    shutil.copy2(ROOT / "src/endstone_ninjos_schematics/data/identifiers.json", DIST / "bedrock-identifiers.json")
     missing = [str(path) for path in CORE_ARTIFACTS if not path.is_file()]
     if missing:
         raise SystemExit(f"Missing built artifacts: {', '.join(missing)}")
@@ -80,7 +82,9 @@ def main() -> None:
             archive.write(ROOT / filename, (prefix / filename).as_posix())
 
     release_zip = DIST / f"{PROJECT}-release.zip"
-    staging = DIST / f".{PROJECT}-release"
+    staging = (DIST / f".{PROJECT}-release").resolve()
+    if staging.parent != DIST.resolve():
+        raise ValueError(f"Release staging directory escapes dist: {staging}")
     if staging.exists():
         shutil.rmtree(staging)
     staging.mkdir()
