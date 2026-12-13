@@ -74,7 +74,7 @@ from .sponge_schem import (
     encode_sponge_v3,
 )
 
-PLUGIN_VERSION = "1.8.4"
+PLUGIN_VERSION = "1.8.5"
 BUILD_ID = "identifier-resilient-paste-20261208"
 _ACTIVE_PLUGIN_INSTANCE: Any | None = None
 AIR_TYPES = {"minecraft:air", "minecraft:cave_air", "minecraft:void_air"}

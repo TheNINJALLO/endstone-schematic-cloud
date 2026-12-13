@@ -1,3 +1,5 @@
+> Compatibility build **1.8.5** targets **Endstone 0.11.17 / BDS 1.26.70.3**, protocol **2259**. Use the matching **BlockData 0.6.11**, **Enchantment 1.1.9** and **WorldChunks 0.3.6** bundles where applicable. API level remains **0.11**. Preserve configuration and player data; historical validation below refers to its original builds.
+
 [Download releases](https://github.com/TheNINJALLO/endstone-schematic-cloud/releases).
 
 > **1.8.4** targets **Endstone 0.11.16 / BDS 1.26.65.1**, protocol **2225**, Python **3.11+**. It bundles an identifier reference extracted from vanilla **BDS 1.26.70.3**. The running destination registry determines which blocks can actually be placed. API level remains **0.11**. Keep configuration and player data when replacing the wheel.
