@@ -15,5 +15,5 @@ def test_build_marker_is_present():
         / "endstone_ninjos_schematics"
         / "plugin.py"
     ).read_text(encoding="utf-8")
-    assert 'PLUGIN_VERSION = "1.8.5"' in plugin_source
+    assert 'PLUGIN_VERSION = "1.8.6"' in plugin_source
     assert 'BUILD_ID = "identifier-resilient-paste-20261208"' in plugin_source

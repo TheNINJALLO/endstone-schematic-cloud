@@ -1,4 +1,4 @@
-> Compatibility build **1.8.5** targets **Endstone 0.11.17 / BDS 1.26.70.3**, protocol **2259**. Use the matching **BlockData 0.6.11**, **Enchantment 1.1.9** and **WorldChunks 0.3.6** bundles where applicable. API level remains **0.11**. Preserve configuration and player data; historical validation below refers to its original builds.
+> Compatibility build **1.8.6** targets **Endstone 0.11.18 / BDS 1.26.71.1**, protocol **2259**, API level **0.11**. Use **BlockData 0.6.12** on Linux x86-64 with CPython **3.14** for the optional native integration. Preserve configuration and player data. Earlier validation records apply to their original builds.
 
 [Download releases](https://github.com/TheNINJALLO/endstone-schematic-cloud/releases).
 
@@ -89,18 +89,19 @@ flowchart LR
 | Component | Supported |
 |---|---|
 | Endstone API | `0.11` |
-| Minecraft Bedrock / BDS | `26.x` |
+| Endstone runtime | `0.11.18` |
+| Minecraft Bedrock / BDS | `1.26.71.1` (runtime `26.71`) |
 | Python | `3.11+` |
 | Database | MySQL `8.0+` or MariaDB `10.5+` |
-| Plugin release | `v1.8.4` |
-| Block metadata | Optional matching [`endstone-blockdata`](https://github.com/TheNINJALLO/endstone-blockdata-api) release |
+| Plugin release | `v1.8.6` |
+| Block metadata | Optional [BlockData `0.6.12`](https://github.com/TheNINJALLO/endstone-blockdata-api/releases/tag/v0.6.12), Linux x86-64 / CPython `3.14` |
 
 ### 1. Download and install
 
 Download the latest wheel from [GitHub Releases](https://github.com/TheNINJALLO/endstone-schematic-cloud/releases/latest), or use the GitHub CLI:
 
 ```bash
-gh release download v1.8.4 \
+gh release download v1.8.6 \
   --repo TheNINJALLO/endstone-schematic-cloud \
   --pattern "*.whl"
 ```

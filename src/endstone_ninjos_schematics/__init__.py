@@ -1,6 +1,6 @@
 """Ninj-OS Schematics plugin package."""
 
-__version__ = "1.8.5"
+__version__ = "1.8.6"
 
 try:
     from .plugin import NinjOSSchematicsPlugin
