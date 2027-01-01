@@ -1,4 +1,12 @@
-# Release Notes: v1.8.4
+# Schematics v1.8.8
+
+Schematics 1.8.8 targets Endstone 0.11.19, BDS 1.26.71.1 (26.71, protocol 2259) and optional BlockData 0.6.13.
+
+The 1.8.7 wheel already supports this runtime. Its installation ZIP included older instructions for 1.8.4. This release corrects the wheel filename, startup example and provider instructions. A regression test now checks them against the package version. Existing 1.8.7 installations need no data changes.
+
+Stop the server and back up the plugin data before replacing the old wheel. Keep your configuration, MySQL or MariaDB database and add-on packs. For block metadata retention, use the [BlockData 0.6.13 inspector wheel](https://github.com/TheNINJALLO/endstone-blockdata-api/releases/tag/v0.6.13) on Linux x86-64 with CPython 3.14 and glibc 2.38 or newer. The wheel includes its own native provider.
+
+## Historical v1.8.4 notes
 
 Individual block read, write, verification, or strict metadata failures now skip that record and continue. Completion messages retain honest failure counts; console and `paste_reports/*.json` record identifiers, coordinates, and reasons, with up to 20 samples per operation. Available undo includes observed changes made before a native setter threw.
 

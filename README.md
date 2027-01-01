@@ -1,4 +1,4 @@
-> Compatibility build **1.8.7** targets **Endstone 0.11.19 / BDS 1.26.71.1**, protocol **2259**, API level **0.11**. Use **BlockData 0.6.13** on Linux x86-64 with CPython **3.14** for the optional native integration. Preserve configuration and player data. Earlier validation records apply to their original builds.
+> Compatibility build **1.8.8** targets **Endstone 0.11.19 / BDS 1.26.71.1**, protocol **2259**, API level **0.11**. Use **BlockData 0.6.13** on Linux x86-64 with CPython **3.14** for the optional native integration. Preserve configuration and player data. Earlier validation records apply to their original builds.
 
 [Download releases](https://github.com/TheNINJALLO/endstone-schematic-cloud/releases).
 
@@ -93,7 +93,7 @@ flowchart LR
 | Minecraft Bedrock / BDS | `1.26.71.1` (runtime `26.71`) |
 | Python | `3.11+` |
 | Database | MySQL `8.0+` or MariaDB `10.5+` |
-| Plugin release | `v1.8.7` |
+| Plugin release | `v1.8.8` |
 | Block metadata | Optional [BlockData `0.6.13`](https://github.com/TheNINJALLO/endstone-blockdata-api/releases/tag/v0.6.13), Linux x86-64 / CPython `3.14` |
 
 ### 1. Download and install
@@ -101,7 +101,7 @@ flowchart LR
 Download the latest wheel from [GitHub Releases](https://github.com/TheNINJALLO/endstone-schematic-cloud/releases/latest), or use the GitHub CLI:
 
 ```bash
-gh release download v1.8.7 \
+gh release download v1.8.8 \
   --repo TheNINJALLO/endstone-schematic-cloud \
   --pattern "*.whl"
 ```
@@ -177,7 +177,7 @@ Restart Endstone and run:
 The startup log for this release contains:
 
 ```text
-Enabled v1.8.4 build=identifier-resilient-paste-20261208
+Enabled v1.8.8 build=identifier-resilient-paste-20261208
 ```
 
 If BlockData is installed, startup also reports its API version and active adapter. `/schem status` shows `BlockData retention: Ready`.
@@ -287,11 +287,11 @@ Create the destination category before moving. Existing saves appear under Uncat
 
 ### Retain block-entity data with BlockData
 
-Install the native plugin and matching platform/Python bridge from the same [`endstone-blockdata`](https://github.com/TheNINJALLO/endstone-blockdata-api/releases) release as the running BDS and Endstone build. Restart the server; do not mix bridge and native-plugin versions.
+For Endstone 0.11.19 use the [BlockData 0.6.13 inspector wheel](https://github.com/TheNINJALLO/endstone-blockdata-api/releases/tag/v0.6.13) on Linux x86-64 with CPython 3.14. It loads its bundled provider. Remove standalone providers and old inspector wheels while the server is stopped.
 
 Schematic Cloud uses the installed Python API and live bridge; it neither pins a BlockData release number nor downloads the latest release. The `v2` in `endstone:blockdata:v2` identifies the service ABI, not the BlockData package version. The plugin's `api_version = "0.11"` refers to Endstone.
 
-The native `blockdata_api` plugin is an optional load dependency. If detection fails during startup, Schematic Cloud retries on the next tick, then every 100 ticks while no save or paste is active. It reports the connected API version and adapter when detection succeeds. An unavailable-service error identifies whether the native plugin is missing, disabled, or loaded without its service; installing only the Python package does not provide the native service.
+The native `blockdata_api` plugin is an optional load dependency. If detection fails during startup, Schematic Cloud retries on the next tick, then every 100 ticks while no save or paste is active. It reports the connected API version and adapter when detection succeeds. An unavailable-service error identifies whether the native plugin is missing, disabled, or loaded without its service; the standalone Python SDK lacks the native service.
 
 When the live `endstone:blockdata:v2` service is available, a cloud save captures coordinate-free canonical actor NBT and occupied container slots into the sparse NSCM v2 metadata section. Paste performs these operations on the primary thread:
 

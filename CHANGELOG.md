@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.8 - 2027-01-01
+
+- Correct installation and startup examples in release ZIPs. Check their versions in the test suite.
+
+## 1.8.7 - 2027-01-01
+
+- Update for Endstone 0.11.19 and optional BlockData 0.6.13. Run MariaDB integration tests during the release build.
+
 ## 1.8.4 - 2026-12-08
 
 - Added a versioned identifier catalog extracted from official vanilla BDS 1.26.70.3, plus automatic live Endstone block/item/enchantment and effect/potion API-name export on each server.

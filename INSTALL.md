@@ -1,4 +1,6 @@
-# Ninj-OS Schematic Cloud v1.8.4 Installation and Upgrade
+# Ninj-OS Schematic Cloud v1.8.8 Installation and Upgrade
+
+Use Endstone 0.11.19 and BDS 1.26.71.1 (26.71, protocol 2259). No database migration is required when upgrading from 1.8.7.
 
 ## Clean wheel upgrade
 
@@ -8,7 +10,7 @@
 4. Upload only:
 
 ```text
-endstone_ninjos_schematics-1.8.4-py3-none-any.whl
+endstone_ninjos_schematics-1.8.8-py3-none-any.whl
 ```
 
 5. Keep the existing plugin data folder, database, and `config.toml`.
@@ -23,10 +25,12 @@ endstone_ninjos_schematics-1.8.4-py3-none-any.whl
 The startup log must contain:
 
 ```text
-Enabled v1.8.4 build=identifier-resilient-paste-20261208
+Enabled v1.8.8 build=identifier-resilient-paste-20261208
 ```
 
-This upgrade adds shared storage categories and stronger save/paste chunk checks. With `database.auto_create_schema = true`, startup creates two category tables without changing existing saves or payloads. If automatic schema creation is disabled, run the updated `database/schema.sql` first, adjusting every table prefix to match the configuration. Existing entries appear in Uncategorized. Update all servers that share the library before using category features. Existing add-on packs remain compatible.
+## Upgrading from versions without storage categories
+
+Shared storage categories and chunk checks are retained. With `database.auto_create_schema = true`, startup creates two category tables without changing existing saves or payloads. If automatic schema creation is disabled, run the updated `database/schema.sql` first, adjusting every table prefix to match the configuration. Existing entries appear in Uncategorized. Update all servers that share the library before using category features. Existing add-on packs remain compatible.
 
 Existing configurations receive `performance.scan_time_budget_ms = 5`. The old adaptive default of 1,200 changed blocks per tick is lowered to 256 to reduce client update bursts. Other custom limits and limits with adaptive pacing disabled are preserved. Keep the 10 ms paste budget. `/schem status` shows scan destination and limits as well as paste throughput, timings, and chunk waits. Unknown chunk residency now stops progress until the chunk is positively confirmed loaded.
 
@@ -52,7 +56,7 @@ If an earlier paste stopped, restore its available partial undo before repeating
 
 ## Optional BlockData retention
 
-To preserve supported block-entity NBT and container inventories, install the native plugin and matching platform-specific CPython bridge from one [`endstone-blockdata`](https://github.com/TheNINJALLO/endstone-blockdata-api/releases) release bundle. That bundle must match the running BDS and Endstone versions exactly.
+To retain block-entity NBT and container inventories, install `endstone_blockdata_inspector-0.6.13-cp314-cp314-linux_x86_64.whl` from [BlockData 0.6.13](https://github.com/TheNINJALLO/endstone-blockdata-api/releases/tag/v0.6.13). It requires Linux x86-64 with glibc 2.38 or newer and CPython 3.14. This wheel registers the native provider. Remove standalone providers and old inspector wheels while stopped.
 
 Schematic Cloud detects the installed package; it does not download updates or require a fixed BlockData release number. `endstone:blockdata:v2` is the service ABI name, separate from the package version. Installing only the Python API/bridge is insufficient: the native `blockdata_api` plugin must enable and register that service.
 

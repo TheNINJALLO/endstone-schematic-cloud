@@ -1,3 +1,4 @@
+import tomllib
 from pathlib import Path
 
 
@@ -15,5 +16,17 @@ def test_build_marker_is_present():
         / "endstone_ninjos_schematics"
         / "plugin.py"
     ).read_text(encoding="utf-8")
-    assert 'PLUGIN_VERSION = "1.8.7"' in plugin_source
+    version = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text("utf-8"))["project"]["version"]
+    assert f'PLUGIN_VERSION = "{version}"' in plugin_source
     assert 'BUILD_ID = "identifier-resilient-paste-20261208"' in plugin_source
+
+
+def test_installation_guides_match_the_released_wheel():
+    root = Path(__file__).parents[1]
+    version = tomllib.loads((root / "pyproject.toml").read_text("utf-8"))["project"]["version"]
+    instructions = (root / "INSTALL.md").read_text("utf-8")
+    assert f"endstone_ninjos_schematics-{version}-py3-none-any.whl" in instructions
+    for guide in (instructions, (root / "README.md").read_text("utf-8")):
+        assert f"Enabled v{version} build=" in guide
+        assert "BlockData 0.6.13" in guide
+    assert (root / "RELEASE_NOTES.md").read_text("utf-8").startswith(f"# Schematics v{version}\n")
