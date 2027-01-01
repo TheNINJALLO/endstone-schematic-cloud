@@ -12,6 +12,17 @@ permissions:
 jobs:
   build-wheel:
     runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_DATABASE: schem_test
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
+        ports:
+          - '127.0.0.1:3307:3306'
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
     defaults:
       run:
         working-directory: .
@@ -22,9 +33,11 @@ jobs:
           python-version: '3.11'
       - name: Install the supported SDK and test dependencies
         run: |
-          python -m pip install endstone==0.11.18 build pytest httpx httpx2
+          python -m pip install endstone==0.11.19 build pytest httpx httpx2
           python -m pip install .
       - name: Run existing regression tests
+        env:
+          SCHEM_TEST_DB_PORT: "3307"
         run: |
           if [[ -f run_tests.py ]]; then
             python run_tests.py
